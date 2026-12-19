@@ -1,0 +1,863 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>새내기 가상 캠퍼스</title>
+<meta name="claude:search" content="경상국립대학교 간호학과에 합격한 예비 새내기를 위한 1인칭 3D 체험 게임입니다. 가좌캠퍼스에서 출발해 합격 후 할 일, 생활관, 강의실, 학생회관의 동아리와 해외연수와 장학금 안내, 칠암캠퍼스 간호대학 강당과 시뮬레이션센터와 병원까지 걸어 다닙니다. 남은 탐방지를 알려주는 지도와 화살표, 합격생 체크리스트가 있습니다. 건물 구조는 상상으로 만든 모형입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  /* Look: frosted white cards floating over a daylight 3D campus; one teal + amber system, original sprout mascot as the guide. Single theme by choice (3D scene is always daylight). */
+  :root{color-scheme:light;
+    --ink:#12313f;--dim:#5b7683;--line:#d6e6ea;--card:rgba(255,255,255,.94);--teal:#0b8f98;--teal-d:#07646b;--mint:#dff5ee;--mint2:#8fe0cb;
+    --amber:#f2a516;--amber-soft:#fff1cf;--bg:#0e2a38;--ok:#1f9d63;
+    --display:'Black Han Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    --body:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+  html,body{height:100%;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;overflow:hidden;word-break:keep-all}
+  *{box-sizing:border-box}
+  #app{position:relative;height:100%;overflow:hidden;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+  #stage{position:absolute;inset:0}
+  .mas{width:44px;height:44px;flex:none;display:block}
+  .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
+    padding:12px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
+  .col{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .col.r{align-items:flex-end}
+  .glass{background:var(--card);border:1px solid rgba(255,255,255,.7);border-radius:16px;box-shadow:0 6px 22px rgba(10,40,55,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #where{padding:8px 14px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;max-width:60vw}
+  #where i{width:9px;height:9px;border-radius:50%;background:var(--teal);flex:none}
+  .chip{background:rgba(14,42,56,.72);color:#e6f2f5;border-radius:10px;padding:3px 10px;font-size:12px}
+  .next{padding:7px 12px 7px 9px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;max-width:62vw}
+  .next svg{width:26px;height:26px;color:var(--amber);flex:none;transition:transform .1s}
+  .next span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mapbtn{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:0;font:700 14px var(--body);color:var(--ink);cursor:pointer}
+  #mapbtn small{display:block;font-weight:500;font-size:11px;color:var(--dim);line-height:1.1}
+  .ring{position:relative;width:44px;height:44px;flex:none}
+  .ring svg{width:44px;height:44px;transform:rotate(-90deg)}
+  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px}
+  #mm{width:124px;height:124px;border-radius:16px;border:2px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(10,40,55,.25);background:#fff}
+  #prompt{position:absolute;left:0;right:0;bottom:150px;text-align:center;pointer-events:none}
+  #prompt span{display:inline-block;background:var(--card);border-radius:14px;padding:9px 18px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(10,40,55,.3);border:2px solid var(--amber)}
+  #act{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:max(34px,calc(env(safe-area-inset-bottom,0px) + 20px));width:96px;height:96px;border-radius:50%;
+    background:linear-gradient(160deg,#ffc94a,#f2a516);color:#3a2600;border:0;font:700 16px var(--body);cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+  #joy{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:max(34px,calc(env(safe-area-inset-bottom,0px) + 20px));width:128px;height:128px;border-radius:50%;
+    background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55);touch-action:none;display:none}
+  #knob{position:absolute;left:44px;top:44px;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+  #help{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#e6f2f5;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+  .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+  #card{background:rgba(8,24,32,.5)}
+  .sheet{background:#fff;border-radius:24px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:pop .22s ease-out;overflow:hidden}
+  @keyframes pop{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .shead{display:flex;gap:12px;align-items:center;padding:16px 18px;background:linear-gradient(120deg,var(--mint),#f4fbf8)}
+  .shead .mas{width:54px;height:54px}
+  .kick{font-size:12px;font-weight:700;color:var(--teal-d);letter-spacing:.04em}
+  .shead h2{margin:0;font-family:var(--display);font-weight:400;font-size:24px;line-height:1.2;text-wrap:balance}
+  .sbody{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+  .sbody p{margin:0;font-size:15px}
+  .sbody p.bub{background:#f3f8f9;border-radius:14px;padding:10px 14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{background:var(--mint);color:var(--teal-d);border-radius:99px;padding:3px 11px;font-size:13px;font-weight:700}
+  .todo{background:var(--amber-soft);border-radius:14px;padding:12px 14px}
+  .todo b{font-size:13px;color:#8a5a00}
+  .todo ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .todo li{font-size:14.5px;padding-left:24px;position:relative}
+  .todo li::before{content:"";position:absolute;left:2px;top:5px;width:12px;height:12px;border-radius:4px;border:2px solid var(--amber)}
+  .links{display:flex;flex-wrap:wrap;gap:8px}
+  .links a{background:var(--teal);color:#fff;text-decoration:none;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700}
+  .sfoot{padding:12px 18px 16px;display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line)}
+  .btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:12px 22px;font:700 16px var(--body);cursor:pointer}
+  .btn.ghost{background:#eaf3f4;color:var(--teal-d)}
+  .btn[disabled]{opacity:.6}
+  .tabs{display:flex;gap:6px;background:#eef4f5;border-radius:14px;padding:4px}
+  .tabs button{flex:1;border:0;border-radius:11px;padding:8px;font:700 14px var(--body);background:transparent;color:var(--dim);cursor:pointer}
+  .tabs button.on{background:#fff;color:var(--teal-d);box-shadow:0 2px 8px rgba(10,40,55,.12)}
+  .bar{height:10px;border-radius:99px;background:#e3eef0;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--mint2));border-radius:99px}
+  .grp{font-family:var(--display);font-size:18px;margin:6px 0 0}
+  .row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:#f6fafb}
+  .row.done{background:#eefaf3}
+  .ico{width:22px;height:22px;border-radius:50%;flex:none;margin-top:2px;border:2.5px solid var(--amber);background:#fff}
+  .done .ico{background:var(--ok);border-color:var(--ok);position:relative}
+  .done .ico::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+  .row b{display:block;font-size:15px;line-height:1.35}
+  .row small{color:var(--dim);font-size:12.5px}
+  .row.done b{color:var(--dim);text-decoration:line-through;text-decoration-color:#9bc9b0}
+  label.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#f6fafb;cursor:pointer;font-size:15px}
+  label.ck input{width:22px;height:22px;accent-color:var(--teal);flex:none;margin-top:1px}
+  label.ck.on{background:#eefaf3;color:var(--dim)}
+  #start{background:radial-gradient(900px 500px at 20% 0%,#2bb5b0 0%,transparent 60%),radial-gradient(800px 500px at 100% 100%,#f7c35a55 0%,transparent 55%),linear-gradient(160deg,#0e2a38,#0b5560)}
+  .hero{background:var(--card);border-radius:28px;padding:24px 22px;max-width:480px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;align-items:flex-start;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+  .hero .mas{width:92px;height:92px;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .eyebrow{margin:0;font-size:13px;font-weight:700;color:var(--teal-d)}
+  .hero h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1.1;text-wrap:balance}
+  .hero p{margin:0}
+  .lead{font-size:15.5px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tags span{background:var(--mint);color:var(--teal-d);border-radius:99px;padding:3px 11px;font-size:13px;font-weight:700}
+  .warn{background:var(--amber-soft);border-radius:12px;padding:10px 12px;font-size:13.5px}
+  .small{font-size:12.5px;color:var(--dim)}
+  .btn.big{font-size:18px;padding:14px 28px;background:linear-gradient(160deg,#16b0b8,#0b8f98);box-shadow:0 8px 20px rgba(11,143,152,.4)}
+  #fade{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .28s}
+  #fade.on{opacity:1}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0b8f98;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){#fade{transition:none}.sheet,.hero .mas{animation:none}.next svg{transition:none}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mascot" viewBox="0 0 100 100">
+  <ellipse cx="34" cy="22" rx="7" ry="13" transform="rotate(-28 34 22)" fill="#3fb37f"/>
+  <ellipse cx="66" cy="22" rx="7" ry="13" transform="rotate(28 66 22)" fill="#52c98f"/>
+  <circle cx="50" cy="60" r="34" fill="#8fe0cb" stroke="#0b8f98" stroke-width="3"/>
+  <rect x="31" y="27" width="38" height="15" rx="7" fill="#fff" stroke="#0b8f98" stroke-width="2.5"/>
+  <path d="M50 40 C46 37 44 35.5 44 33.2 A2.9 2.9 0 0 1 50 32.4 A2.9 2.9 0 0 1 56 33.2 C56 35.5 54 37 50 40Z" fill="#ff7f8f"/>
+  <circle cx="40" cy="60" r="4.2" fill="#12313f"/><circle cx="60" cy="60" r="4.2" fill="#12313f"/>
+  <circle cx="41.4" cy="58.6" r="1.4" fill="#fff"/><circle cx="61.4" cy="58.6" r="1.4" fill="#fff"/>
+  <ellipse cx="33" cy="68" rx="5" ry="3.2" fill="#ffb3bd" opacity=".8"/><ellipse cx="67" cy="68" rx="5" ry="3.2" fill="#ffb3bd" opacity=".8"/>
+  <path d="M43 70 q7 7 14 0" fill="none" stroke="#12313f" stroke-width="2.6" stroke-linecap="round"/>
+</symbol></defs></svg>
+
+<div id="app">
+  <div id="stage"></div>
+  <div class="hud">
+    <div class="col">
+      <div class="glass" id="where"><i></i><span id="wtxt">가좌캠퍼스</span></div>
+      <div class="chip">체험용 모형 · 실제 배치와 달라요</div>
+      <div class="glass next" id="next"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 17-8-4.5-8 4.5z" fill="currentColor"/></svg><span id="ntxt">다음 목적지를 찾는 중</span></div>
+    </div>
+    <div class="col r">
+      <button class="glass" id="mapbtn" aria-label="탐방 지도 열기"><span class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="#dbe9ec" stroke-width="5"/><circle id="rg" cx="22" cy="22" r="19" fill="none" stroke="#0b8f98" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg><b id="pc">0</b></span><span>탐방 지도<small id="rem">남은 곳 17</small></span></button>
+      <canvas id="mm" width="248" height="248"></canvas>
+    </div>
+  </div>
+  <div id="prompt" hidden><span id="ptxt"></span></div>
+  <button id="act" hidden>말 걸기</button>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="help">이동 WASD·방향키 / 둘러보기 드래그 / 말 걸기 E / 탐방 지도 M</div>
+  <div id="fade"></div>
+  <div class="ov" id="card" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="shead"><svg class="mas" viewBox="0 0 100 100" aria-hidden="true"><use href="#mascot"/></svg><div><div class="kick" id="skick"></div><h2 id="stitle"></h2></div></div>
+      <div class="sbody" id="sbody"></div>
+      <div class="sfoot"><button class="btn" id="cx">닫기</button></div>
+    </div>
+  </div>
+  <div class="ov" id="start">
+    <div class="hero">
+      <svg class="mas" viewBox="0 0 100 100" aria-hidden="true"><use href="#mascot"/></svg>
+      <p class="eyebrow">경상국립대학교 간호학과 합격생을 위한</p>
+      <h1>새내기 가상 캠퍼스</h1>
+      <p class="lead">가좌캠퍼스 정문에서 출발해 칠암 간호대학까지 걸어 다니며, 입학 전에 알아 두면 좋은 것들을 미리 체험해요.</p>
+      <div class="tags"><span>합격 후 할 일</span><span>기숙사</span><span>동아리</span><span>해외연수</span><span>장학금</span><span>간호대학 실습실</span></div>
+      <div class="warn">건물 모양과 방 구조는 상상으로 만든 모형이에요. 안내 내용은 학교 공개 자료와 언론 보도를 바탕으로 했고, 날짜는 지난해 기준이라 올해 공지를 꼭 확인해야 해요.</div>
+      <button class="btn big" id="go">탐방 시작</button>
+      <p class="small">길을 안내하는 새순이는 이 게임을 위해 새로 만든 캐릭터예요. 학교 공식 캐릭터가 아니에요.</p>
+    </div>
+  </div>
+  <div class="ov" id="nogl" hidden><div class="sheet"><div class="shead"><div><h2>3D를 켤 수 없어요</h2></div></div><div class="sbody"><p>이 화면에서는 3D 그래픽을 쓸 수 없어요. 다른 브라우저나 기기에서 열어 보세요.</p></div></div></div>
+</div>
+
+<script>
+(function(){
+  var FONT='"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  var $=function(id){return document.getElementById(id);};
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+  var stage=$('stage');
+  if(!window.THREE){$('nogl').hidden=false;return;}
+  var renderer;
+  try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('nogl').hidden=false;return;}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  stage.appendChild(renderer.domElement);
+  renderer.domElement.style.display='block';
+  var scene=new THREE.Scene();
+  var camera=new THREE.PerspectiveCamera(70,1,.1,200);
+  camera.rotation.order='YXZ';
+  var hemi=new THREE.HemisphereLight(0xffffff,0x6a7a6a,.8);scene.add(hemi);
+  var sun=new THREE.DirectionalLight(0xfff2d6,.75);sun.position.set(20,40,10);scene.add(sun);
+  function resize(){var w=stage.clientWidth||window.innerWidth,h=stage.clientHeight||window.innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  window.addEventListener('resize',resize);resize();
+
+  /* ---------- 3D helpers ---------- */
+  var mats={};
+  function mat(c){if(!mats[c])mats[c]=new THREE.MeshLambertMaterial({color:c});return mats[c];}
+  function mkTex(text,fg,bg,w,h){
+    var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');
+    g.fillStyle=bg;g.beginPath();
+    if(g.roundRect){g.roundRect(0,0,w,h,h*.22);}else{g.rect(0,0,w,h);}
+    g.fill();
+    var s=Math.floor(h*.56);
+    do{g.font='700 '+s+'px '+FONT;s-=2;}while(g.measureText(text).width>w*.9&&s>16);
+    g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+2);
+    return new THREE.CanvasTexture(c);
+  }
+  var skyTexture=null;
+  function sky(){
+    if(skyTexture)return skyTexture;
+    var c=document.createElement('canvas');c.width=2;c.height=256;var g=c.getContext('2d');
+    var gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#5aa9f2');gr.addColorStop(.6,'#bfe0fb');gr.addColorStop(1,'#eaf6ff');
+    g.fillStyle=gr;g.fillRect(0,0,2,256);
+    skyTexture=new THREE.CanvasTexture(c);return skyTexture;
+  }
+
+  function Area(name,indoor){
+    this.name=name;this.indoor=indoor;this.group=new THREE.Group();this.key='';
+    this.cols=[];this.trigs=[];this.bobs=[];this.bounds={x0:-30,x1:30,z0:-30,z1:30};this.bg=0x1c2630;
+  }
+  Area.prototype.box=function(w,h,d,color,x,y,z,solid){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+    m.position.set(x,y+h/2,z);this.group.add(m);
+    if(solid)this.cols.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
+    return m;
+  };
+  Area.prototype.cyl=function(rt,rb,h,color,x,y,z,solid){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),mat(color));
+    m.position.set(x,y+h/2,z);this.group.add(m);
+    if(solid){var r=Math.max(rt,rb);this.cols.push({x0:x-r,x1:x+r,z0:z-r,z1:z+r});}
+    return m;
+  };
+  Area.prototype.ball=function(r,color,x,y,z){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mat(color));m.position.set(x,y,z);this.group.add(m);return m;
+  };
+  Area.prototype.sign=function(text,x,y,z,wm,hm,rotY,fg,bg){
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(wm,hm),new THREE.MeshBasicMaterial({map:mkTex(text,fg||'#ffffff',bg||'#0b6f78',Math.round(wm*128),Math.round(hm*128)),side:THREE.DoubleSide}));
+    m.position.set(x,y,z);m.rotation.y=rotY||0;this.group.add(m);return m;
+  };
+  Area.prototype.tag=function(text,x,y,z,fg,bg){
+    var one=text.length<2,w=one?.9:Math.max(2.6,text.length*.5);
+    var s=new THREE.Sprite(new THREE.SpriteMaterial({map:mkTex(text,fg||'#12313f',bg||'rgba(255,255,255,.95)',one?128:512,128),transparent:true}));
+    s.scale.set(w,one?w:w/4,1);s.position.set(x,y,z);this.group.add(s);this.bobs.push({m:s,y:y,p:x+z});return s;
+  };
+  Area.prototype.disc=function(x,z,r,color){
+    var m=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.6}));
+    m.rotation.x=-Math.PI/2;m.position.set(x,.08,z);this.group.add(m);return m;
+  };
+  Area.prototype.door=function(x,z,label,to,sx,sz,sy){
+    this.disc(x,z,1.1,0x37d98a);
+    this.tag(label,x,2.7,z,'#06361f','rgba(120,235,170,.97)');
+    this.trigs.push({kind:'door',x:x,z:z,r:1.2,to:to,sx:sx,sz:sz,sy:sy,label:label});
+  };
+  Area.prototype.info=function(x,z,id,label,r){
+    var d=this.disc(x,z,1.2,0xffc247);
+    this.tag('!',x,2.3,z,'#3a2600','rgba(255,194,71,.98)');
+    this.trigs.push({kind:'info',x:x,z:z,r:r||2.2,id:id,label:label,disc:d});
+  };
+  Area.prototype.person=function(x,z,color){
+    this.cyl(.32,.38,1.1,color,x,0,z,true);
+    this.ball(.26,0xf0c9a0,x,1.38,z);
+  };
+  Area.prototype.mascot=function(x,z){
+    this.ball(.55,0x8fe0cb,x,.62,z);
+    this.cyl(.34,.34,.12,0xffffff,x,1.14,z,false);
+    var l1=new THREE.Mesh(new THREE.ConeGeometry(.12,.5,8),mat(0x3fb37f));l1.position.set(x-.2,1.5,z);l1.rotation.z=.5;this.group.add(l1);
+    var l2=new THREE.Mesh(new THREE.ConeGeometry(.12,.5,8),mat(0x52c98f));l2.position.set(x+.2,1.5,z);l2.rotation.z=-.5;this.group.add(l2);
+    this.ball(.07,0x12313f,x-.2,.72,z+.5);this.ball(.07,0x12313f,x+.2,.72,z+.5);
+    this.ball(.08,0xffb3bd,x-.33,.58,z+.43);this.ball(.08,0xffb3bd,x+.33,.58,z+.43);
+    this.cols.push({x0:x-.5,x1:x+.5,z0:z-.5,z1:z+.5});
+    this.tag('새순이',x,2.25,z);
+    this.trigs.push({kind:'info',x:x,z:z,r:2.5,id:'guide',label:'새순이에게 물어보기',noCount:true});
+  };
+  Area.prototype.lamp=function(x,z){
+    this.cyl(.07,.09,3.2,0x55616b,x,0,z,true);
+    this.ball(.25,0xfff2b8,x,3.35,z);
+  };
+  Area.prototype.bush=function(x,z,r){this.ball(r||.7,0x3f9a52,x,(r||.7)*.7,z);};
+  Area.prototype.flowers=function(x,z){
+    var cs=[0xff7f8f,0xffd45e,0xffffff,0xb48cff];
+    for(var i=0;i<6;i++)this.box(.22,.35,.22,cs[i%4],x+((i%3)-1)*.45,0,z+(Math.floor(i/3)-.5)*.45,false);
+  };
+
+  function room(name,w,d,h,floor,wall,ceil,bg,exit){
+    var A=new Area(name,true);A.bg=bg||0x1c2630;
+    A.bounds={x0:-w/2+.6,x1:w/2-.6,z0:-d/2+.6,z1:d/2-.6};
+    A.box(w,.2,d,floor,0,-.2,0);A.box(w,.2,d,ceil,0,h,0);
+    A.box(w,h,.3,wall,0,0,-d/2-.15);A.box(w,h,.3,wall,0,0,d/2+.15);
+    A.box(.3,h,d,wall,-w/2-.15,0,0);A.box(.3,h,d,wall,w/2+.15,0,0);
+    A.box(w,.18,.06,0x0b8f98,0,.9,-d/2+.03);
+    var l1=new THREE.PointLight(0xfff4e0,.75,w*1.6);l1.position.set(0,h-.5,-d/4);A.group.add(l1);
+    var l2=new THREE.PointLight(0xfff4e0,.75,w*1.6);l2.position.set(0,h-.5,d/4);A.group.add(l2);
+    if(exit){
+      A.box(2.4,2.9,.2,0x2d3a46,0,0,d/2-.1,false);
+      A.door(0,d/2-1.1,exit.label,exit.to,exit.sx,exit.sz,exit.sy);
+    }
+    return A;
+  }
+
+  /* ---------- information ---------- */
+  var CAP='https://www.gnu.ac.kr/cap/main.do';
+  var DORM='https://www.gnu.ac.kr/dorm/main.do';
+  var DORM_TOUR='https://www.gnu.ac.kr/dorm/na/ntt/selectNttList.do?mi=12770&bbsId=2505';
+  var ADM='https://www.gnu.ac.kr/new/na/ntt/selectNttList.do?bbsId=1941&mi=4934';
+  var SITE='https://www.gnu.ac.kr/main/sitemap.do?mi=1265';
+  var INTL='https://www.gnu.ac.kr/international/na/ntt/selectNttList.do?mi=8185&bbsId=2729';
+  var MAPC='https://www.gnu.ac.kr/main/cm/campusmap/selectCampusmap.do?campusId=chilam2';
+
+  var INFO={
+    todo:{t:'합격 후 해야 할 일',p:['합격하면 먼저 학교 입학처 공지사항을 확인하세요. 온라인 문서등록 기간과 충원합격자 발표 일정이 올라와요.','정해진 기한 안에 등록금을 내지 않으면 입학을 포기한 것으로 보는 경우가 있어요. 올해 등록금 납부 기간을 공지에서 꼭 확인하세요.','지난해에는 지역인재, 농어촌, 재직자전형 대상자에게 1월에 추가서류 제출 안내가 있었어요.','이 게임의 날짜는 지난해 기준이에요. 정확한 날짜는 입학처 공지에서만 믿고 확인하세요.'],
+      todo:['입학처 공지에서 등록금 납부 기간 확인하기','내 전형이 추가서류 대상인지 확인하기','생활관 신입생 모집 공지 확인하기'],links:[['입학처 신입생 공지',ADM]]},
+    gdorm:{t:'가좌 생활관 신입생 모집',p:['지난해에는 가좌캠퍼스 학생생활관 신입생 관생 모집 공지가 12월 28일에 올라왔어요. 올해도 비슷한 시기일 수 있으니 생활관 홈페이지를 자주 확인하세요.','보도에 따르면 간호학과 1학년은 가좌캠퍼스에서 수업해서 가좌캠퍼스 생활관으로 신청하고, 2학년부터 칠암 제2분관 선발 대상이 돼요.','가좌캠퍼스 생활관은 3,581명을 수용하고 수용률은 25.8%예요. 2024년 4월 기준 보도라서 신청 일정을 놓치지 않는 게 중요해요.','호실 구성과 비용은 이 게임에 없어요. 생활관 안내 페이지에서 확인하세요.'],
+      todo:['생활관 홈페이지 즐겨찾기 해 두기','모집 공고가 뜨면 신청 기간과 제출 서류 확인하기'],links:[['학생생활관',DORM],['생활관 둘러보기',DORM_TOUR]]},
+    gclass:{t:'1학년 수업과 수강신청',p:['보도에 따르면 간호학과 1학년은 가좌캠퍼스에서 수업하고, 2학년부터 칠암캠퍼스에서 공부해요.','학교 홈페이지 재학생 메뉴에 수강신청이 있어요. 신입생 수강신청 방법과 일정은 학교와 학과 공지로 안내돼요.','간호학과 전공 과목 목록은 간호대학 홈페이지 교육과정에서 확인하세요.'],
+      todo:['수강신청 안내가 올라오면 날짜 적어 두기'],links:[['간호대학 홈페이지',CAP]]},
+    club:{t:'동아리 이야기',k:'학생회관 · 동아리',p:['학교 홈페이지 대학생활 메뉴에 중앙동아리와 신입생 환영회 메뉴가 있어요.','간호대학에는 이런 동아리들이 있었어요. 2016년 학생회지 기준이라 지금은 바뀌었을 수 있어요.'],
+      chips:['시너지 · 학회지','뚜벅이 · 여행','뫼랑 · 산악','반야 · 불교','누렁소 · 봉사','공간 · UCC','의연 · 의료 봉사','타스 · 테니스','열린소리 · 풍물','오아시스 · 영화','아르페지오 · 기타','플레이어 · 축구'],
+      p2:['의연은 진주의 사회복지시설에서 한 달에 한 번 혈압과 혈당을 재는 봉사를 했고, 누렁소는 의과대와 함께 봉사하는 동아리였어요. 간호학과 공부와 이어지는 활동이 많아요.'],
+      todo:['관심 가는 동아리 3개 골라 두기','입학 후 학과 공지와 선배에게 최신 동아리 물어보기'],links:[['학교 메뉴 보기 (중앙동아리 등)',SITE]]},
+    global:{t:'해외연수·교환학생',k:'학생회관 · 국제교류',p:['간호대학은 미국 텍사스여자대학과 글로벌인재양성 프로그램을 운영하고, 2025년에는 미국 애리조나대학 간호대학과 국제협약을 맺었어요.','예전 학생회지에는 3학년 7명이 2017년 1월에 텍사스여자대학(TWU)에서 2주 동안 글로벌 간호 프로그램에 참가한 수기가 실려 있어요.','학교 전체로는 보도 기준 43개국 330개 대학과 교류협정을 맺었고, 이 중 학생 교류 협정은 29개국 124개 대학이에요.','교환학생 파견지원금은 아시아권 1인 200만 원, 유럽·영미권 1인 400만 원이라고 보도됐어요.','국제교류 메뉴에는 교환학생, 복수학위프로그램, 해외단기연수, 외국정부초청장학생이 있어요.'],
+      todo:['모집 공고가 뜨면 참가 조건과 어학 성적 기준 확인하기','학년과 시기별 모집 일정 메모해 두기'],links:[['국제교류 안내',INTL],['간호대학 홈페이지',CAP]]},
+    scholar:{t:'장학금 챙기기',k:'학생회관 · 장학',p:['보도에 따르면 경상국립대 장학금은 159종이에요. 교내 33종, 지자체 32종, 사설·기타 82종, 국가장학금 12종이에요.','학생 1인당 평균 장학금은 약 301만 원(2024년 대학정보공시 기준)이라고 해요.','학교 홈페이지 재학생 메뉴에 장학안내가 있고, 국가장학금과 국가근로장학금은 한국장학재단에서 신청해요.'],
+      todo:['한국장학재단에서 신청 방법 미리 읽어 보기','학교 장학안내 공지를 자주 확인하기'],links:[['학교 메뉴 보기 (장학안내 등)',SITE]]},
+    campus:{t:'칠암캠퍼스 안내판',p:['여기서 보이는 건물은 모두 체험용 모형이에요. 실제 건물 위치와 내부 모습은 달라요.','칠암캠퍼스에는 간호대학과 의과대학, 경상국립대학교병원이 함께 있고 정문, 후문, 북문이 있어요.','주소는 경남 진주시 진주대로816번길 15예요.'],links:[['칠암캠퍼스 지도',MAPC]]},
+    oath:{t:'나이팅게일 선서식',p:['임상실습에 나가기 전에 간호학과 3학년이 나이팅게일의 정신을 이어받겠다고 다짐하는 행사예요.','2025년에는 복합교육센터 1층 대강당에서 열렸고, 학생 100명이 촛불의식과 선서를 했어요.','선서식 뒤 4월 28일부터 8주 동안 경상국립대병원을 비롯한 여러 병원에서 임상실습을 했어요.']},
+    history:{t:'간호대학 연혁 전시벽',p:['1926년 경상남도 진주병원 간호부 및 조산부 양성소로 시작했어요.','1983년 의과대학 간호학과가 생기고 1984년에 첫 입학생이 들어왔어요.','1995년 대학원 간호학과가 개설 인가를 받았고, 2014년에 복합교육센터가 문을 열었어요.','2021년 보건복지부 실습교육 지원사업에 선정됐고, 2025년에는 간호교육인증평가 최고 등급인 5년 인증을 받았어요.','플로렌스 나이팅게일 기장을 받은 졸업생은 3명이에요.']},
+    ot:{t:'새내기 안내 선배 (NPC)',k:'오리엔테이션',p:['안녕하세요! 저는 안내를 도와주는 가상의 선배예요. 실제 인물이 아니에요.','학교 홈페이지 재학생 메뉴에는 수강신청, 장학안내, 셔틀버스, 비교과(이룸)가 있어요.','학생상담센터, 보건진료소, 인권센터 같은 지원 기관도 있어요.','개척학기제는 한 학기 동안 스스로 교과목을 만들어 활동하고 학점을 받는 자기주도 학사 제도예요. 모든 학부생이 참여하는 간호리더십 프로그램도 있어요.','오리엔테이션 날짜와 준비물은 학과 공지를 꼭 확인하세요.'],todo:['학과 공지에서 오리엔테이션 일정 확인하기']},
+    sim:{t:'간호시뮬레이션센터',p:['2021년 보건복지부 간호대학 실습교육 지원사업에 선정돼 6억 원을 지원받아 만들었어요.','생애주기별 재난간호 시뮬레이션센터로, 스크린 기반 VR과 3D VR 같은 컴퓨터 기반 교육을 해요.','반복 훈련으로 재난 상황에서 알맞게 대응하는 능력을 기르는 것이 목표예요.']},
+    bed:{t:'실습 체험: 투약 전 확인',p:['환자에게 약을 주기 전에 확인하는 기본 5가지는 정확한 환자, 약, 용량, 경로, 시간이에요.','이 내용은 기본간호 상식으로 넣은 체험용 안내이고, 학교 수업 자료는 아니에요.']},
+    dormdesk:{t:'생활관 관리실 (칠암)',p:['칠암캠퍼스 제2분관은 의과대학과 간호대학 학생이 쓰고 255명을 수용해요.','제2분관은 2학년(의예과·간호학과)부터 선발해요. 1학년은 가좌캠퍼스에서 수업해서 가좌캠퍼스 생활관으로 신청해요.','관리실 전화는 055-795-5670~1이에요. 호실 구성과 입사 방법은 학교 생활관 페이지에서 확인하세요.'],links:[['학생생활관',DORM]]},
+    room:{t:'호실 체험',p:['이 방은 체험용 모형이에요. 실제 방 크기와 인실 구성은 공개 자료에서 확인하지 못했어요.','실제 방 모습은 학교 생활관 홈페이지의 생활관 둘러보기 메뉴에서 볼 수 있어요. 입사 전에 이용안내를 꼭 읽어 보세요.'],links:[['생활관 둘러보기',DORM_TOUR]]},
+    lib:{t:'도서관·학습 공간',p:['칠암캠퍼스 지도에는 의학도서관, 이정자멀티미디어실(의학도서관 204호), 컴퓨터실(개척의학복합관 102호), 학습관이 표시돼요.','공부할 곳을 미리 지도에서 찾아 두면 시험 기간에 편해요.'],links:[['칠암캠퍼스 지도',MAPC]]},
+    hosp:{t:'임상실습 안내 (NPC)',k:'병원 실습',p:['경상국립대학교병원은 간호대학 학생들이 임상실습을 하는 병원 중 하나예요.','선서식을 마친 3학년은 8주 동안 임상실습을 해요. 2025년 기준이에요.','병원 쪽에는 응급센터, 경남지역암센터, 경남권역심뇌혈관질환센터가 있어요.']},
+    career:{t:'졸업 후 진로 안내판',p:['간호사 국가시험에 합격하면 의료기관에서 임상 간호사로 일할 수 있어요.','전문간호사는 임상 경험 뒤 전문 교육과 자격시험을 거쳐요. 보건교사는 면허를 딴 뒤 임용고시에 합격해야 해요.','미국 병원은 NCLEX-RN 합격과 영어 능력이 필요해요.','경상국립대 대학원 간호학과에는 석사, 박사, 석박사통합 과정이 있어요.']}
+  };
+  var STOPS=[
+    ['todo','가좌캠퍼스','가좌 정문 오른쪽 안내판'],
+    ['gclass','가좌캠퍼스','정문에서 직진, 왼쪽 강의동 안'],
+    ['gdorm','가좌캠퍼스','정문에서 직진, 오른쪽 생활관 안'],
+    ['club','가좌캠퍼스','맨 안쪽 학생회관 안, 왼쪽'],
+    ['global','가좌캠퍼스','맨 안쪽 학생회관 안, 가운데'],
+    ['scholar','가좌캠퍼스','맨 안쪽 학생회관 안, 오른쪽'],
+    ['campus','칠암캠퍼스','칠암 정문 오른쪽 안내판 (가좌 안쪽 초록 원으로 이동)'],
+    ['oath','칠암캠퍼스','간호대학 복합교육센터 1층 대강당'],
+    ['history','칠암캠퍼스','대강당 왼쪽 벽'],
+    ['ot','칠암캠퍼스','대강당 오른쪽 아래 안내 선배'],
+    ['sim','칠암캠퍼스','대강당 오른쪽 문, 시뮬레이션센터 VR 코너'],
+    ['bed','칠암캠퍼스','시뮬레이션센터 가운데 침대'],
+    ['dormdesk','칠암캠퍼스','생활관 로비 관리실'],
+    ['room','칠암캠퍼스','생활관 로비 안쪽 문, 호실'],
+    ['lib','칠암캠퍼스','의학도서관 안'],
+    ['hosp','칠암캠퍼스','경상국립대학교병원 로비 왼쪽'],
+    ['career','칠암캠퍼스','병원 로비 오른쪽 안내판']
+  ];
+  var TOTAL=STOPS.length;
+  var AREA_OF={todo:'gajwa',gclass:'gclass',gdorm:'gdorm',club:'hub',global:'hub',scholar:'hub',campus:'campus',oath:'hall',history:'hall',ot:'hall',sim:'sim',bed:'sim',dormdesk:'dlobby',room:'droom',lib:'lib',hosp:'hosp',career:'hosp'};
+  var CKS=['입학처 공지사항에서 등록금 납부 기간 확인','등록금 납부하기','내 전형이 추가서류 제출 대상인지 확인','생활관 신입생 모집 공지 확인 (지난해 가좌는 12월 말)','간호학과 공지에서 오리엔테이션 일정 확인','수강신청 방법과 일정 확인','받을 수 있는 장학금 찾아보기 (교내, 국가, 지자체)','동아리와 해외연수 정보 훑어보기'];
+
+  /* ---------- areas ---------- */
+  var areas={};
+  var TREES=[[-28,20],[-20,25],[-12,16],[12,18],[20,26],[28,18],[-30,6],[30,6],[-26,-18],[26,-14],[-12,-22],[12,-26],[-30,-28],[8,24],[-8,22]];
+
+  function building(A,cx,cz,w,d,h,color,trim,title,to,sx,sz,sy){
+    A.box(w,h,d,color,cx,0,cz,true);
+    A.box(w+.8,.55,d+.8,trim,cx,h,cz,false);
+    A.box(w+.2,.4,d+.2,trim,cx,.0,cz,false);
+    var cols=Math.max(2,Math.floor(w/3)),zf=cz+d/2+.06;
+    for(var c=0;c<cols;c++){
+      var x=cx-w/2+(c+.5)*w/cols;
+      if(Math.abs(x-cx)<1.9)continue;
+      A.box(1.4,1.5,.1,0xb9e4ff,x,2.1,zf,false);
+      if(h>7)A.box(1.4,1.5,.1,0xb9e4ff,x,5.1,zf,false);
+      if(h>11)A.box(1.4,1.5,.1,0xb9e4ff,x,8.1,zf,false);
+    }
+    A.box(2.2,3,.2,0x2d3a46,cx,0,cz+d/2+.1,false);
+    A.box(3.6,.28,1.5,trim,cx,3.15,cz+d/2+.75,false);
+    A.box(.2,3.15,.2,trim,cx-1.7,0,cz+d/2+1.4,false);A.box(.2,3.15,.2,trim,cx+1.7,0,cz+d/2+1.4,false);
+    A.sign(title,cx,4.05,cz+d/2+.12,Math.min(w-1,8),1.1,0,'#ffffff','#0b6f78');
+    A.door(cx,cz+d/2+2.2,title,to,sx,sz,sy);
+  }
+
+  function campusScenery(A){
+    A.box(80,.2,80,0x66b25f,0,-.2,0,false);
+    for(var i=0;i<14;i++){A.box(7,.02,7,0x72be68,-30+(i%5)*15,0,-28+Math.floor(i/5)*20,false);}
+    A.box(6,.05,56,0xcfd3d6,0,0,2,false);
+    A.box(60,.05,5,0xcfd3d6,0,0,0,false);
+    for(var z=28;z>=-12;z-=8){A.lamp(-3.8,z);A.lamp(3.8,z);A.bush(-5.4,z+3,.7);A.bush(5.4,z+3,.7);}
+    A.flowers(-6.5,12);A.flowers(6.5,14);A.flowers(-6.5,-6);A.flowers(6.5,-9);
+    TREES.forEach(function(p){
+      A.cyl(.25,.3,2,0x6b4a2f,p[0],0,p[1],true);
+      var f=new THREE.Mesh(new THREE.ConeGeometry(1.6,3.8,10),mat(0x2f8a45));f.position.set(p[0],3.7,p[1]);A.group.add(f);
+      var f2=new THREE.Mesh(new THREE.ConeGeometry(1.2,2.8,10),mat(0x3a9a50));f2.position.set(p[0],5,p[1]);A.group.add(f2);
+    });
+  }
+  function gate(A,title){
+    A.box(1.2,4,1.2,0xe6ebee,-4.6,0,30,true);A.box(1.2,4,1.2,0xe6ebee,4.6,0,30,true);
+    A.box(11,1,1.4,0xe6ebee,0,3.6,30,false);
+    A.sign(title,0,4.1,30.75,9.4,.9,0,'#ffffff','#0b6f78');
+    A.box(2.6,1.6,.15,0xffffff,4.5,1,26,true);
+    A.box(.15,1,.15,0x6b6b6b,3.5,0,26,false);A.box(.15,1,.15,0x6b6b6b,5.5,0,26,false);
+  }
+
+  function buildGajwa(){
+    var A=new Area('가좌캠퍼스',false);A.bg=0xeaf6ff;
+    A.bounds={x0:-34,x1:34,z0:-34,z1:34};
+    campusScenery(A);gate(A,'경상국립대학교 가좌캠퍼스 (모형)');
+    building(A,-14,-6,16,10,12,0x6a8fbf,0xdfe8f2,'강의동 (모형)','gclass',0,2,0);
+    building(A,14,-6,14,10,14,0xc29a74,0xf0e4d4,'학생생활관 (가좌)','gdorm',0,1,0);
+    building(A,0,-24,16,8,9,0xe09f7d,0xfbe6d6,'학생회관 (모형)','hub',0,1,0);
+    A.sign('합격 후 할 일',4.5,1.8,26.1,2.2,.6,0,'#12313f','#ffffff');
+    A.info(4.5,24.2,'todo','안내판 보기',2.3);
+    A.mascot(-3,26.5);
+    A.door(0,-12,'칠암캠퍼스 (2학년부터)','campus',0,32.5,0);
+    return A;
+  }
+  function buildCampus(){
+    var A=new Area('칠암캠퍼스',false);A.bg=0xeaf6ff;
+    A.bounds={x0:-34,x1:34,z0:-34,z1:34};
+    campusScenery(A);gate(A,'경상국립대학교 칠암캠퍼스 (모형)');
+    A.box(25,.05,3,0xcfd3d6,12.5,0,-17,false);
+    building(A,-15,-8,16,10,10,0x2f9aa2,0xd6f0f0,'간호대학 복합교육센터','hall',0,5,0);
+    building(A,15,-8,14,10,12,0xc29a74,0xf0e4d4,'학생생활관 (홍지관)','dlobby',0,2,0);
+    building(A,0,-24,12,8,8,0x8f9bb3,0xe2e6ef,'의학도서관','lib',0,3,0);
+    building(A,25,-26,14,10,14,0xe3e7ea,0xffffff,'경상국립대학교병원','hosp',0,4,0);
+    A.sign('캠퍼스 안내',4.5,1.8,26.1,2.2,.6,0,'#12313f','#ffffff');
+    A.info(4.5,24.2,'campus','안내판 보기',2.3);
+    A.mascot(-3,26.5);
+    A.door(-9,30.5,'가좌캠퍼스 (1학년)','gajwa',0,-9,Math.PI);
+    return A;
+  }
+
+  function buildHub(){
+    var w=16,d=8,h=4;
+    var A=room('학생회관 (모형)',w,d,h,0xe7d9c4,0xfaf1e6,0xfffaf2,0x222222,{to:'gajwa',label:'캠퍼스로 나가기',sx:0,sz:-15.8,sy:Math.PI});
+    [[-5.5,'동아리',0xe0735c],[0,'해외연수',0x2f9aa2],[5.5,'장학금',0xe0a02a]].forEach(function(p){
+      A.sign(p[1],p[0],2.7,-d/2+.02,3.6,.9,0,'#ffffff','#'+('000000'+p[2].toString(16)).slice(-6));
+      A.box(2.4,1,.9,0x8a5a3c,p[0],0,-2.9,true);
+    });
+    for(var i=0;i<4;i++){A.box(.5,.7,.06,[0xff9db0,0xffd45e,0x9bd6ff,0xb7e5a6][i],-7.5+i*.7,1.4,-d/2+.05,false);}
+    A.ball(.55,0x3b8ed0,0,1.55,-2.9);A.cyl(.08,.08,.45,0x555555,0,1,-2.9,false);
+    A.cyl(.45,.45,.12,0xf2c44a,5.1,1,-2.9,false);A.cyl(.45,.45,.12,0xf5d46a,5.1,1.12,-2.9,false);A.cyl(.45,.45,.12,0xf2c44a,5.1,1.24,-2.9,false);
+    A.box(1.4,.9,.5,0xe0735c,-5.5,1,-2.9,false);
+    A.info(-5.5,-.8,'club','동아리 보기');
+    A.info(0,-.8,'global','해외연수 보기');
+    A.info(5.5,-.8,'scholar','장학금 보기');
+    return A;
+  }
+
+  function buildHall(){
+    var w=22,d=16,h=6;
+    var A=room('간호대학 1층 대강당',w,d,h,0xb9a98f,0xe9e4da,0xf4f1ea,0x222222,{to:'campus',label:'캠퍼스로 나가기',sx:-15,sz:1.2,sy:Math.PI});
+    A.box(14,.6,4,0x8a5a3c,0,0,-d/2+2.4,true);
+    A.box(1.2,1.2,.8,0x6b4a2f,0,.6,-d/2+2.4,false);
+    A.sign('나이팅게일 선서식',0,3.4,-d/2+.02,8,1.2,0,'#ffe9b0','#0b6f78');
+    [-4,-2,2,4].forEach(function(x){A.cyl(.12,.12,.5,0xf4f1ea,x,.6,-d/2+3,false);A.ball(.1,0xffc247,x,1.25,-d/2+3);});
+    [-8,-6.5,-5,-3.5,-2,2,3.5,5,6.5,8].forEach(function(x){
+      [-1,1,3].forEach(function(z){
+        A.box(.8,.5,.8,0x2f9aa2,x,0,z,true);A.box(.8,.5,.15,0x2f9aa2,x,.5,z+.35,false);
+      });
+    });
+    A.sign('연혁 1926 - 2025',-w/2+.02,2.6,-5,5,1.2,Math.PI/2,'#ffffff','#0b6f78');
+    A.person(7.5,5.2,0x3b6ea5);
+    A.tag('새내기 안내 선배',7.5,2.3,5.2);
+    A.box(.2,2.9,2.4,0x2d3a46,w/2-.1,0,-3,false);
+    A.door(w/2-1.1,-3,'시뮬레이션센터','sim',-4.8,2,-Math.PI/2);
+    A.info(0,-2.2,'oath','선서식 보기');
+    A.info(-9.9,-5,'history','전시벽 보기');
+    A.info(7.5,5.2,'ot','말 걸기',2.4);
+    return A;
+  }
+
+  function buildSim(){
+    var w=16,d=12,h=4.5;
+    var A=room('간호시뮬레이션센터',w,d,h,0xcfe3df,0xf0f4f3,0xf6f8f8,0x222222,null);
+    A.sign('간호시뮬레이션센터',0,3.2,-d/2+.02,6,1,0,'#ffffff','#0b6f78');
+    [-4,0,4].forEach(function(x){
+      A.box(1,.5,2.2,0xffffff,x,.3,-3.5,true);
+      A.box(.6,.25,1.5,0xe9c9a8,x,.8,-3.3,false);
+      A.ball(.2,0xe9c9a8,x,.95,-4.2);
+      A.box(.9,.7,.1,0x1b2530,x,1.4,-5.4,false);
+      A.box(.8,.55,.02,0x4be08a,x,1.47,-5.34,false);
+    });
+    A.box(2.2,.8,1,0x6b4a2f,5.2,0,1.5,true);
+    A.box(.3,.2,.3,0x222222,4.6,.8,1.5,false);A.box(.3,.2,.3,0x222222,5.2,.8,1.5,false);A.box(.3,.2,.3,0x222222,5.8,.8,1.5,false);
+    A.box(.2,2.9,2.4,0x2d3a46,-w/2+.1,0,2,false);
+    A.door(-w/2+1.1,2,'1층 대강당','hall',7.5,-3,Math.PI/2);
+    A.info(0,-.8,'bed','침대 살펴보기');
+    A.info(5.2,3.4,'sim','VR 코너 보기');
+    return A;
+  }
+
+  function buildDormLobby(){
+    var w=14,d=10,h=4;
+    var A=room('생활관 1층 로비 (칠암)',w,d,h,0xc9b79c,0xf1ebe0,0xf7f3ea,0x222222,{to:'campus',label:'캠퍼스로 나가기',sx:15,sz:1.2,sy:Math.PI});
+    A.box(5,1.1,1.2,0x6b4a2f,0,0,-2.6,true);
+    A.person(0,-3.7,0xa5563b);
+    A.tag('생활관 관리실',0,2.3,-3.7);
+    A.sign('생활관 관리실',0,2.8,-d/2+.02,4,.8,0,'#ffffff','#0b6f78');
+    for(var i=0;i<6;i++)A.box(.2,.9,.9,0x8c9aa6,-w/2+.1,.6+(i%3)*1.0,-1+Math.floor(i/3)*1.2,false);
+    A.box(2.2,.7,.9,0x3b6ea5,-5,0,2.5,true);A.box(2.2,.7,.9,0x3b6ea5,-5,0,.5,true);
+    A.box(2.4,2.9,.2,0x2d3a46,5,0,-d/2+.1,false);
+    A.door(5,-3.9,'호실 체험','droom',0,0,0);
+    A.info(0,-1,'dormdesk','관리실 안내');
+    return A;
+  }
+  function buildDormRoom(){
+    var w=8,d=6,h=3;
+    var A=room('생활관 호실 (모형)',w,d,h,0xd8c8a8,0xf6efe2,0xfaf6ee,0x222222,{to:'dlobby',label:'1층 로비',sx:5,sz:-1.4,sy:Math.PI});
+    A.box(1,.5,2.1,0xffffff,-3,.3,-1.6,true);A.box(.9,.15,.5,0xaed6f1,-3,.8,-2.4,false);
+    A.box(1,.5,2.1,0xffffff,3,.3,-1.6,true);A.box(.9,.15,.5,0xf7c6c6,3,.8,-2.4,false);
+    A.box(2.2,.8,.8,0x8a5a3c,0,0,-2.5,true);
+    A.box(.5,.5,.5,0x2f9aa2,0,0,-1.6,false);
+    A.box(1,2,.6,0x8a5a3c,-3,0,1.3,true);A.box(1,2,.6,0x8a5a3c,3,0,1.3,true);
+    A.sign('내 방 (모형)',0,2.2,-d/2+.02,2.6,.6,0,'#ffffff','#0b6f78');
+    A.info(0,-.8,'room','방 살펴보기',2.0);
+    return A;
+  }
+  function buildGDorm(){
+    var w=12,d=8,h=4;
+    var A=room('가좌 생활관 로비 (모형)',w,d,h,0xc9b79c,0xf1ebe0,0xf7f3ea,0x222222,{to:'gajwa',label:'캠퍼스로 나가기',sx:14,sz:3.2,sy:Math.PI});
+    A.box(5,1.1,1.2,0x6b4a2f,0,0,-1.8,true);
+    A.person(0,-2.9,0xa5563b);
+    A.tag('생활관 안내',0,2.3,-2.9);
+    A.sign('신입생 관생 모집 공고',0,2.6,-d/2+.02,5,.9,0,'#ffe9b0','#0b6f78');
+    A.box(2.2,.7,.9,0x3b6ea5,-4,0,1.5,true);
+    A.info(0,-.2,'gdorm','안내 듣기',2.2);
+    return A;
+  }
+  function buildGClass(){
+    var w=14,d=10,h=4;
+    var A=room('강의실 (모형)',w,d,h,0xd8cdb4,0xf3f1ea,0xfaf8f2,0x222222,{to:'gajwa',label:'캠퍼스로 나가기',sx:-14,sz:3.2,sy:Math.PI});
+    A.sign('강의실 (체험 모형)',0,2.4,-d/2+.02,6,1.4,0,'#ffffff','#2f5d50');
+    A.box(2,1.1,.8,0x6b4a2f,0,0,-3.8,true);
+    [-5,-3,3,5].forEach(function(x){[0,2].forEach(function(z){A.box(1.4,.8,.7,0x8a5a3c,x,0,z,true);});});
+    A.info(0,-2,'gclass','칠판 앞 안내',2.2);
+    return A;
+  }
+  function buildLib(){
+    var w=18,d=12,h=4.5;
+    var A=room('의학도서관 (모형)',w,d,h,0xb7a083,0xeee8de,0xf6f2ea,0x222222,{to:'campus',label:'캠퍼스로 나가기',sx:0,sz:-15.8,sy:Math.PI});
+    var cols=[0xc0504d,0x4f81bd,0x9bbb59,0xf79646,0x8064a2];
+    for(var x=-7.5;x<=7.5;x+=2.5){
+      A.box(2,2.6,.6,0x6b4a2f,x,0,-d/2+.5,true);
+      for(var r=0;r<3;r++)for(var k=0;k<4;k++)A.box(.35,.55,.1,cols[(k+r)%5],x-.7+k*.45,.4+r*.8,-d/2+.84,false);
+    }
+    [-4.5,0,4.5].forEach(function(x){A.box(3,.8,1.4,0x8a5a3c,x,0,-1,true);});
+    A.sign('의학도서관',0,3.4,-d/2+.02,5,.9,0,'#ffffff','#0b6f78');
+    A.info(0,1.4,'lib','안내 보기');
+    return A;
+  }
+  function buildHosp(){
+    var w=20,d=14,h=5;
+    var A=room('병원 로비 (모형)',w,d,h,0xdfe3e6,0xf4f7f9,0xffffff,0x222222,{to:'campus',label:'캠퍼스로 나가기',sx:25,sz:-16.8,sy:Math.PI});
+    A.sign('병원 로비 (체험 모형)',0,3.6,-d/2+.02,7,.9,0,'#ffffff','#0b6f78');
+    A.box(6,1.1,1.2,0x8aa0b0,-6,0,-4,true);
+    A.person(-6,-5.4,0x2f9aa2);
+    A.tag('실습 안내 선생님',-6,2.3,-5.4);
+    [[4,1],[8,1],[4,3.2],[8,3.2]].forEach(function(p){A.box(3,.5,.7,0x3b6ea5,p[0],0,p[1],true);});
+    A.box(.8,h,.8,0xcfd6da,-3,0,2,true);A.box(.8,h,.8,0xcfd6da,3,0,-2,true);
+    A.sign('졸업 후 진로',6,2.6,-d/2+.02,5,1.2,0,'#ffe9b0','#0b6f78');
+    A.info(-6,-2.4,'hosp','말 걸기');
+    A.info(6,-4.6,'career','안내판 보기');
+    return A;
+  }
+
+  /* ---------- state ---------- */
+  var cur=null,px=0,pz=32.5,yaw=0,pitch=0,paused=true,busy=false,lock=0,near=null,time=0,doneShown=false;
+  var visited={},vcount=0,unv={},sheetOnClose=null;
+  var keys={},joy={x:0,y:0};
+  var ckState={};
+  try{ckState=JSON.parse(localStorage.getItem('gnu-prep-v1')||'{}')||{};}catch(e){ckState={};}
+  function saveCk(){try{localStorage.setItem('gnu-prep-v1',JSON.stringify(ckState));}catch(e){}}
+
+  function recount(){
+    unv={};
+    Object.keys(AREA_OF).forEach(function(id){if(!visited[id])unv[AREA_OF[id]]=(unv[AREA_OF[id]]||0)+1;});
+  }
+  function refreshHud(){
+    var C=119.4;
+    $('rg').style.strokeDashoffset=String(C*(1-vcount/TOTAL));
+    $('pc').textContent=vcount;
+    $('rem').textContent=vcount>=TOTAL?'모두 완료!':'남은 곳 '+(TOTAL-vcount);
+  }
+
+  function enter(A,sx,sz,sy){
+    if(cur)scene.remove(cur.group);
+    cur=A;scene.add(A.group);
+    if(A.indoor){scene.background=new THREE.Color(A.bg);scene.fog=null;}
+    else{scene.background=sky();scene.fog=new THREE.Fog(0xdcefff,32,100);}
+    hemi.intensity=A.indoor?.95:.85;sun.intensity=A.indoor?0:.75;
+    px=sx;pz=sz;yaw=sy;pitch=0;lock=.6;near=null;
+    $('wtxt').textContent=A.name;
+    $('prompt').hidden=true;$('act').hidden=true;
+  }
+  function goTo(t){
+    busy=true;$('fade').classList.add('on');
+    setTimeout(function(){enter(areas[t.to],t.sx,t.sz,t.sy);$('fade').classList.remove('on');setTimeout(function(){busy=false;},260);},290);
+  }
+
+  function blocked(x,z){
+    var r=.42;
+    for(var i=0;i<cur.cols.length;i++){
+      var c=cur.cols[i];
+      var nx=Math.max(c.x0,Math.min(x,c.x1)),nz=Math.max(c.z0,Math.min(z,c.z1));
+      var dx=x-nx,dz=z-nz;
+      if(dx*dx+dz*dz<r*r)return true;
+    }
+    return false;
+  }
+
+  /* ---------- guidance: where is the next stop ---------- */
+  function bfs(start,avoid){
+    var q=[[start,0]],seen={};seen[avoid]=1;seen[start]=1;
+    while(q.length){
+      var it=q.shift();
+      if(unv[it[0]]>0)return it[1];
+      areas[it[0]].trigs.forEach(function(t){
+        if(t.kind==='door'&&!seen[t.to]){seen[t.to]=1;q.push([t.to,it[1]+1]);}
+      });
+    }
+    return 1e9;
+  }
+  function nextTarget(){
+    var best=null,bd=1e9,i,t;
+    for(i=0;i<cur.trigs.length;i++){
+      t=cur.trigs[i];
+      if(t.kind==='info'&&!t.noCount&&!visited[t.id]){
+        var d=Math.hypot(px-t.x,pz-t.z);
+        if(d<bd){bd=d;best={x:t.x,z:t.z,text:(INFO[t.id]?INFO[t.id].t:'안내')};}
+      }
+    }
+    if(best)return best;
+    var bs=1e9;
+    for(i=0;i<cur.trigs.length;i++){
+      t=cur.trigs[i];
+      if(t.kind==='door'){
+        var s=bfs(t.to,cur.key);
+        if(s<bs){bs=s;best={x:t.x,z:t.z,text:t.label+' 쪽으로'};}
+      }
+    }
+    return bs<1e9?best:null;
+  }
+  function updateNext(){
+    var tg=nextTarget();
+    if(!tg){$('ntxt').textContent='탐방 완료! 지도를 열어 확인하세요';$('arrow').style.transform='none';return;}
+    var dx=tg.x-px,dz=tg.z-pz,s=Math.sin(yaw),c=Math.cos(yaw);
+    var fwd=dx*(-s)+dz*(-c),right=dx*c+dz*(-s);
+    var ang=Math.atan2(right,fwd);
+    $('arrow').style.transform='rotate('+ang+'rad)';
+    $('ntxt').textContent=tg.text+' · '+Math.round(Math.hypot(dx,dz))+'m';
+  }
+
+  /* ---------- minimap ---------- */
+  var mm=$('mm'),mctx=mm.getContext('2d');
+  function drawMap(){
+    var S=124,b=cur.bounds,pad=8,bw=b.x1-b.x0,bh=b.z1-b.z0;
+    var sc=Math.min((S-pad*2)/bw,(S-pad*2)/bh);
+    var ox=(S-bw*sc)/2-b.x0*sc,oz=(S-bh*sc)/2-b.z0*sc;
+    function X(x){return ox+x*sc;}function Z(z){return oz+z*sc;}
+    mctx.setTransform(2,0,0,2,0,0);
+    mctx.clearRect(0,0,S,S);
+    mctx.fillStyle=cur.indoor?'#f1ede4':'#e4f4e6';mctx.fillRect(0,0,S,S);
+    mctx.fillStyle=cur.indoor?'#ffffff':'#cfe9d3';mctx.fillRect(X(b.x0),Z(b.z0),bw*sc,bh*sc);
+    mctx.fillStyle='rgba(18,49,63,.28)';
+    cur.cols.forEach(function(c){mctx.fillRect(X(c.x0),Z(c.z0),Math.max(1.5,(c.x1-c.x0)*sc),Math.max(1.5,(c.z1-c.z0)*sc));});
+    cur.trigs.forEach(function(t){
+      var x=X(t.x),z=Z(t.z);
+      if(t.kind==='door'){mctx.fillStyle='#1fb56d';mctx.fillRect(x-3.5,z-3.5,7,7);}
+      else if(t.noCount){mctx.fillStyle='#8fe0cb';mctx.beginPath();mctx.arc(x,z,3.5,0,6.283);mctx.fill();mctx.strokeStyle='#0b8f98';mctx.lineWidth=1.2;mctx.stroke();}
+      else if(visited[t.id]){mctx.fillStyle='#1f9d63';mctx.beginPath();mctx.arc(x,z,3,0,6.283);mctx.fill();}
+      else{
+        var r=4+1.4*Math.sin(time*4);
+        mctx.fillStyle='#f2a516';mctx.beginPath();mctx.arc(x,z,r,0,6.283);mctx.fill();
+        mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.stroke();
+      }
+    });
+    mctx.save();mctx.translate(X(px),Z(pz));mctx.rotate(-yaw);
+    mctx.fillStyle='#d6336c';mctx.strokeStyle='#fff';mctx.lineWidth=1.5;
+    mctx.beginPath();mctx.moveTo(0,-6);mctx.lineTo(4.5,5);mctx.lineTo(0,2.5);mctx.lineTo(-4.5,5);mctx.closePath();mctx.fill();mctx.stroke();
+    mctx.restore();
+  }
+
+  /* ---------- movement ---------- */
+  function step(dt){
+    var mx=0,mz=0;
+    if(keys.KeyW||keys.ArrowUp)mz-=1;
+    if(keys.KeyS||keys.ArrowDown)mz+=1;
+    if(keys.KeyA)mx-=1;
+    if(keys.KeyD)mx+=1;
+    if(keys.ArrowLeft)yaw+=1.8*dt;
+    if(keys.ArrowRight)yaw-=1.8*dt;
+    mx+=joy.x;mz+=joy.y;
+    var len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
+    var sp=4.4,s=Math.sin(yaw),c=Math.cos(yaw);
+    var dx=(mx*c+mz*s)*sp*dt,dz=(-mx*s+mz*c)*sp*dt;
+    var b=cur.bounds;
+    var nx=Math.max(b.x0,Math.min(b.x1,px+dx));
+    if(!blocked(nx,pz))px=nx;
+    var nz=Math.max(b.z0,Math.min(b.z1,pz+dz));
+    if(!blocked(px,nz))pz=nz;
+    if(lock>0)lock-=dt;
+    var best=null,bd=1e9;
+    for(var i=0;i<cur.trigs.length;i++){
+      var t=cur.trigs[i],d=Math.hypot(px-t.x,pz-t.z);
+      if(d<t.r&&d<bd){best=t;bd=d;}
+    }
+    near=best;
+    if(best&&best.kind==='door'&&lock<=0){goTo(best);return;}
+    if(best&&best.kind==='info'){
+      $('prompt').hidden=false;$('ptxt').textContent=best.label+' (E 또는 버튼)';
+      $('act').hidden=false;$('act').textContent=best.label.length>5?'보기':best.label;
+    }else{$('prompt').hidden=true;$('act').hidden=true;}
+  }
+
+  /* ---------- sheets (cards) ---------- */
+  function openSheet(o){
+    $('skick').textContent=o.kicker||'';
+    $('stitle').textContent=o.title;
+    var body=$('sbody');body.textContent='';o.build(body);body.scrollTop=0;
+    sheetOnClose=o.onClose||null;
+    paused=true;$('card').hidden=false;$('cx').focus();
+  }
+  function closeSheet(){
+    $('card').hidden=true;
+    var f=sheetOnClose;sheetOnClose=null;
+    if(f){f();return;}
+    paused=false;
+  }
+  function guideInfo(){
+    var rem=STOPS.filter(function(s){return !visited[s[0]];});
+    var p=['안녕! 나는 새순이야. 지금까지 '+vcount+' / '+TOTAL+'곳을 만났어.'];
+    if(!rem.length){p.push('와, 전부 다 둘러봤어! 이제 체크리스트로 진짜 준비를 시작해 봐.');}
+    else{
+      p.push('아직 남은 곳은 '+rem.length+'곳이야. 왼쪽 위 화살표가 가장 가까운 곳을 알려줘.');
+      var g={};rem.forEach(function(s){var k=AREA_OF[s[0]];var nm={gajwa:'가좌 정문 근처',gclass:'가좌 강의동',gdorm:'가좌 생활관',hub:'가좌 학생회관',campus:'칠암 정문 근처',hall:'칠암 대강당',sim:'칠암 시뮬레이션센터',dlobby:'칠암 생활관 로비',droom:'칠암 생활관 호실',lib:'칠암 도서관',hosp:'칠암 병원 로비'}[k];g[nm]=(g[nm]||0)+1;});
+      p.push('남은 곳: '+Object.keys(g).map(function(k){return k+' '+g[k]+'곳';}).join(', ')+'.');
+    }
+    return {t:'새순이의 길안내',k:'새순이',p:p};
+  }
+  function renderInfo(b,I){
+    (I.p||[]).forEach(function(t){b.appendChild(el('p','bub',t));});
+    if(I.chips){var c=el('div','chips');I.chips.forEach(function(x){c.appendChild(el('span','',x));});b.appendChild(c);}
+    (I.p2||[]).forEach(function(t){b.appendChild(el('p','bub',t));});
+    if(I.todo&&I.todo.length){
+      var td=el('div','todo');td.appendChild(el('b','','지금 할 일'));
+      var ul=el('ul');I.todo.forEach(function(x){ul.appendChild(el('li','',x));});td.appendChild(ul);b.appendChild(td);
+    }
+    if(I.links&&I.links.length){
+      var l=el('div','links');
+      I.links.forEach(function(x){var a=el('a','',x[0]);a.href=x[1];a.target='_blank';a.rel='noopener';l.appendChild(a);});
+      b.appendChild(l);
+    }
+  }
+  function openInfo(t){
+    var I=t.id==='guide'?guideInfo():INFO[t.id];
+    if(!I)return;
+    if(!t.noCount&&!visited[t.id]){
+      visited[t.id]=1;vcount++;
+      if(t.disc)t.disc.material.color.set(0x7bd88f);
+      recount();refreshHud();
+    }
+    openSheet({kicker:I.k||'새순이의 안내',title:I.t,build:function(b){renderInfo(b,I);},onClose:function(){
+      if(vcount>=TOTAL&&!doneShown){doneShown=true;openDone();return;}
+      paused=false;
+    }});
+  }
+  function interact(){
+    if(paused||busy||!near||near.kind!=='info')return;
+    openInfo(near);
+  }
+  function openDone(){
+    openSheet({kicker:'탐방 완료',title:'모든 곳을 둘러봤어요!',build:function(b){
+      b.appendChild(el('p','bub','노란 원 '+TOTAL+'곳을 모두 만났어요. 이제 진짜 준비를 할 차례예요. 올해 날짜는 입학처 공지에서 꼭 확인하세요.'));
+      var btn=el('button','btn ghost','합격생 체크리스트 열기');btn.addEventListener('click',function(){openTracker('todo');});b.appendChild(btn);
+      var l=el('div','links');
+      [['입학처 신입생 공지',ADM],['학생생활관',DORM],['생활관 둘러보기',DORM_TOUR],['간호대학 홈페이지',CAP]].forEach(function(x){var a=el('a','',x[0]);a.href=x[1];a.target='_blank';a.rel='noopener';l.appendChild(a);});
+      b.appendChild(l);
+    }});
+  }
+  function openTracker(tab){
+    tab=tab||'spots';
+    openSheet({kicker:'탐방 현황',title:tab==='todo'?'합격생 체크리스트':'탐방 지도',build:function(b){
+      var tabs=el('div','tabs');
+      [['spots','남은 곳'],['todo','합격생 체크리스트']].forEach(function(x){
+        var bt=el('button',x[0]===tab?'on':'',x[1]);bt.addEventListener('click',function(){openTracker(x[0]);});tabs.appendChild(bt);
+      });
+      b.appendChild(tabs);
+      if(tab==='spots'){
+        b.appendChild(el('p','',vcount>=TOTAL?'모두 완료했어요!':'남은 곳 '+(TOTAL-vcount)+'곳 · 완료 '+vcount+'곳'));
+        var bar=el('div','bar');var i=el('i');i.style.width=(vcount*100/TOTAL)+'%';bar.appendChild(i);b.appendChild(bar);
+        var last='';
+        STOPS.forEach(function(s){
+          if(s[1]!==last){last=s[1];b.appendChild(el('div','grp',last));}
+          var r=el('div','row'+(visited[s[0]]?' done':''));
+          r.appendChild(el('span','ico'));
+          var d=el('div');d.appendChild(el('b','',INFO[s[0]].t));d.appendChild(el('small','',s[2]));r.appendChild(d);
+          b.appendChild(r);
+        });
+      }else{
+        b.appendChild(el('p','bub','입학 전에 챙길 일을 모았어요. 체크는 이 기기에 저장돼요. 날짜는 입학처 공지에서 확인하세요.'));
+        CKS.forEach(function(x,idx){
+          var lb=el('label','ck'+(ckState[idx]?' on':''));
+          var cb=document.createElement('input');cb.type='checkbox';cb.id='ck'+idx;cb.checked=!!ckState[idx];
+          cb.addEventListener('change',function(){ckState[idx]=cb.checked;lb.className='ck'+(cb.checked?' on':'');saveCk();});
+          lb.appendChild(cb);lb.appendChild(el('span','',x));b.appendChild(lb);
+        });
+        var l=el('div','links');var a=el('a','','입학처 신입생 공지');a.href=ADM;a.target='_blank';a.rel='noopener';l.appendChild(a);b.appendChild(l);
+      }
+    },onClose:function(){
+      if(vcount>=TOTAL&&!doneShown){doneShown=true;openDone();return;}
+      paused=false;
+    }});
+  }
+  $('cx').addEventListener('click',closeSheet);
+  $('act').addEventListener('click',interact);
+  $('mapbtn').addEventListener('click',function(){if(!paused&&!busy)openTracker('spots');});
+
+  /* ---------- input ---------- */
+  window.addEventListener('keydown',function(e){
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0&&$('card').hidden)e.preventDefault();
+    if(!$('card').hidden){if(e.code==='Escape')closeSheet();return;}
+    if($('start').hidden===false)return;
+    keys[e.code]=true;
+    if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space')interact();
+    if(e.code==='KeyM'&&!paused&&!busy)openTracker('spots');
+  });
+  window.addEventListener('keyup',function(e){keys[e.code]=false;});
+  window.addEventListener('blur',function(){keys={};});
+  var look=null;
+  stage.addEventListener('pointerdown',function(e){if(paused||busy)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};try{stage.setPointerCapture(e.pointerId);}catch(x){}});
+  stage.addEventListener('pointermove',function(e){
+    if(!look||e.pointerId!==look.id)return;
+    yaw-=(e.clientX-look.x)*.006;pitch-=(e.clientY-look.y)*.006;
+    pitch=Math.max(-1.1,Math.min(1.1,pitch));look.x=e.clientX;look.y=e.clientY;
+  });
+  ['pointerup','pointercancel'].forEach(function(n){stage.addEventListener(n,function(e){if(look&&e.pointerId===look.id)look=null;});});
+  var joyEl=$('joy'),knob=$('knob'),jid=null;
+  if('ontouchstart' in window||(navigator.maxTouchPoints||0)>0){joyEl.style.display='block';$('help').textContent='왼쪽 조이스틱으로 이동 / 화면을 끌어 둘러보기';}
+  function joyMove(e){
+    var r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2-8;
+    var dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy);
+    if(l>R){dx=dx/l*R;dy=dy/l*R;}
+    joy.x=dx/R;joy.y=dy/R;
+    knob.style.transform='translate('+dx+'px,'+dy+'px)';
+  }
+  joyEl.addEventListener('pointerdown',function(e){jid=e.pointerId;try{joyEl.setPointerCapture(e.pointerId);}catch(x){}joyMove(e);});
+  joyEl.addEventListener('pointermove',function(e){if(e.pointerId===jid)joyMove(e);});
+  ['pointerup','pointercancel'].forEach(function(n){joyEl.addEventListener(n,function(e){if(e.pointerId===jid){jid=null;joy.x=0;joy.y=0;knob.style.transform='';}});});
+
+  /* ---------- loop ---------- */
+  var last=0;
+  function frame(t){
+    requestAnimationFrame(frame);
+    var dt=Math.min(.05,(t-last)/1000||0);last=t;time+=dt;
+    if(cur){
+      if(!paused&&!busy)step(dt);
+      cur.bobs.forEach(function(b){b.m.position.y=b.y+Math.sin(time*2+b.p)*.1;});
+      camera.position.set(px,1.65,pz);camera.rotation.y=yaw;camera.rotation.x=pitch;
+      renderer.render(scene,camera);
+      updateNext();drawMap();
+    }
+  }
+
+  $('go').addEventListener('click',function(){
+    var btn=$('go');btn.disabled=true;btn.textContent='불러오는 중';
+    var fonts=(document.fonts&&document.fonts.load)?Promise.race([document.fonts.load('700 24px "Noto Sans KR"'),new Promise(function(r){setTimeout(r,1500);})]):Promise.resolve();
+    fonts.catch(function(){}).then(function(){
+      areas.gajwa=buildGajwa();areas.gclass=buildGClass();areas.gdorm=buildGDorm();areas.hub=buildHub();
+      areas.campus=buildCampus();areas.hall=buildHall();areas.sim=buildSim();
+      areas.dlobby=buildDormLobby();areas.droom=buildDormRoom();areas.lib=buildLib();areas.hosp=buildHosp();
+      Object.keys(areas).forEach(function(k){areas[k].key=k;});
+      recount();refreshHud();
+      enter(areas.gajwa,0,32.5,0);
+      $('start').hidden=true;paused=false;
+    });
+  });
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
